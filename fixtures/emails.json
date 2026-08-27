@@ -1,0 +1,56 @@
+{
+  "description": "Representative inbound emails covering every evidence and priority case.",
+  "normal_email": {
+    "id": "email-normal",
+    "subject": "Question about my refund",
+    "body": "I returned my order last week and wanted to check on the refund.",
+    "case_type": "refund_request",
+    "attachments": [],
+    "received_at": "2026-08-27T09:00:00Z"
+  },
+  "image_attachment": {
+    "id": "email-image",
+    "subject": "My item arrived damaged",
+    "body": "The screen was cracked when it arrived. See attached.",
+    "case_type": "damaged_item",
+    "attachments": [{ "filename": "damage.jpg", "mimeType": "image/jpeg" }],
+    "received_at": "2026-08-27T10:00:00Z"
+  },
+  "video_attachment": {
+    "id": "email-video",
+    "subject": "Device makes a noise",
+    "body": "I recorded the sound it makes.",
+    "case_type": "unknown_fault",
+    "attachments": [{ "filename": "noise.mov", "mimeType": "video/quicktime" }],
+    "received_at": "2026-08-27T10:30:00Z"
+  },
+  "mixed_attachments": {
+    "id": "email-mixed",
+    "subject": "Damaged on arrival",
+    "body": "Photos and a video of the damage.",
+    "case_type": "damaged_item",
+    "attachments": [
+      { "filename": "front.png", "mimeType": "image/png" },
+      { "filename": "back.png", "mimeType": "image/png" },
+      { "filename": "clip.mp4", "mimeType": "video/mp4" }
+    ],
+    "received_at": "2026-08-27T11:00:00Z"
+  },
+  "urgent_email": {
+    "id": "email-urgent",
+    "subject": "URGENT: cannot access my account",
+    "body": "This is an emergency, I cannot use the service at all.",
+    "case_type": "account_access",
+    "attachments": [],
+    "customer_tier": "vip",
+    "received_at": "2026-08-27T11:45:00Z"
+  },
+  "old_backlog_item": {
+    "id": "email-old",
+    "subject": "General question about sizing",
+    "body": "Wondering which size to order.",
+    "case_type": "sizing",
+    "attachments": [],
+    "received_at": "2026-08-20T12:00:00Z"
+  }
+}

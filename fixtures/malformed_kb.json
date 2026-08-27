@@ -1,0 +1,7 @@
+{
+  "description": "Sheet layout the parser silently failed on: renamed columns.",
+  "rows": [
+    { "Case Type": "refund_request", "Answer Text": "We can process that refund." },
+    { "Case Type": "shipping_delay", "Answer Text": "Your order is delayed." }
+  ]
+}

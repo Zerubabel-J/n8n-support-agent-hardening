@@ -1,0 +1,10 @@
+{
+  "description": "Draft outputs covering the filter's false positives and true artifacts.",
+  "legitimate_sharing_banned_words": "Thanks for sending the photo. Based on your description of the cracked screen, I have arranged a replacement at no cost.",
+  "debug_marker": "DEBUG: selected fallback path\nHello, thanks for reaching out about your order.",
+  "unrendered_template": "Hi {{customer_name}}, thanks for contacting us about {{case_type}}.",
+  "todo_placeholder": "Thanks for your message. TODO: add refund policy details here.",
+  "raw_json": "{\"reply\": \"Thanks for reaching out\", \"confidence\": 0.8}",
+  "unsupported_promise": "We guarantee your replacement will arrive within 2 days.",
+  "clean_draft": "Thanks for reaching out. Your refund has been approved and will appear on your statement in 3-5 business days."
+}

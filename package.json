@@ -1,0 +1,10 @@
+{
+  "name": "support-draft-agent-diagnosis",
+  "version": "1.0.0",
+  "description": "Diagnosis and reference implementation for the AI Customer Support Draft Agent",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}

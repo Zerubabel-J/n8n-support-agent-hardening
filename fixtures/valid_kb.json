@@ -1,0 +1,9 @@
+{
+  "description": "Well-formed KB, including one malformed row that must be skipped, not fatal.",
+  "rows": [
+    { "case_type": "refund_request", "approved_answer": "We have approved your refund and it will appear in 3-5 business days." },
+    { "case_type": "shipping_delay", "approved_answer": "Your order is delayed and we have upgraded your shipping at no cost." },
+    { "case_type": "", "approved_answer": "orphaned answer with no case type" },
+    { "case_type": "damaged_item", "approved_answer": "We are sorry your item arrived damaged. A replacement is on its way." }
+  ]
+}
