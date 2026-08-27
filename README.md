@@ -1,6 +1,7 @@
-# AI Customer Support Draft Agent - Diagnosis
+# AI Customer Support Draft Agent - what I think is going on
 
-**Your eight issues are four root defects.** Here is where each one lives.
+I read the debrief a few times. The 8 issues you listed are really 4 problems,
+and here is where each one sits in the pipeline.
 
 ```mermaid
 flowchart LR
@@ -30,36 +31,41 @@ flowchart LR
     class I,J human;
 ```
 
-> Reconstruction from your debrief - I have not seen your workflow yet. Every
-> module here is the logic I would drop into your Code nodes, and every issue in
-> your brief is covered by a test: `npm test`, no install, no API keys.
+> I have not seen your actual workflow, so I rebuilt what the debrief describes
+> and fixed it there. This is the code I would put in your Code nodes. Run
+> `npm test` if you want to check it, there is nothing to install and no API key
+> needed.
 
 ---
 
-## The one I would fix first is third on your list
+## The one I would start with is number 3 on your list
 
 > *"The knowledge-base parser silently fails on certain sheet layouts and falls
 > back to a stale cached copy instead of erroring loudly."*
 
-Every other issue in your brief fails **loudly** - your reviewer catches those.
-This one fails **quietly and reaches the customer**: the parser serves last
-week's answer as a clean, canonical-looking draft, so the human review step you
-built to catch bad answers cannot catch it. Nothing about the draft looks wrong.
+Everything else on your list breaks loudly. The run dies, or there is a debug
+marker sitting in the text. Somebody notices.
 
-The fix is to make the stale fallback an explicit policy, not a silent default:
+This one does not. The parser just quietly hands back last week's answer, and it
+looks completely normal in Slack. Your reviewer approves it because there is
+nothing to catch. That is the one that actually reaches the customer, which is
+why I would look at it first.
+
+The cache itself is not the problem. The problem is that falling back to it is a
+silent default instead of a decision:
 
 | Policy | When the sheet fails validation |
 |---|---|
-| `FAIL_LOUD` *(default)* | Throw. KB cases are skipped, never answered from stale data. |
-| `STALE_ALLOWED` | Serve the cache - marked stale, every draft built from it flagged on the Slack card. |
+| `FAIL_LOUD` (default) | Throw. KB cases get skipped rather than answered from old data. |
+| `STALE_ALLOWED` | Use the cache, but mark it, and flag every draft that came from it in Slack. |
 
 ---
 
-## Fault isolation - the defect behind two of your issues
+## Two of your issues are the same bug
 
-*"One malformed record… kills the entire batch run"* and *"a rate-limit response…
-can kill the whole batch run"* are the same defect: the run is one atomic unit
-instead of N independent units.
+The malformed record killing the run and the 429 killing the run are not two
+bugs. It is one bug showing up twice. The whole batch runs as a single unit, so
+anything that throws takes everything with it.
 
 ```mermaid
 flowchart TD
@@ -90,8 +96,8 @@ flowchart TD
     style FIXED fill:#fff,stroke:#2e7d32,stroke-width:2px,color:#1b5e20;
 ```
 
-Verified in [`test/faultIsolation.test.js`](test/faultIsolation.test.js) - a malformed
-record **and** a 429 in the same batch:
+Test for this is in [`test/faultIsolation.test.js`](test/faultIsolation.test.js). A
+malformed record and a 429 in the same batch, run still finishes:
 
 ```
 summary: {"total":6,"succeeded":4,"failed":2,"retry_pending":1,"run_completed":true}
@@ -99,25 +105,26 @@ summary: {"total":6,"succeeded":4,"failed":2,"retry_pending":1,"run_completed":t
 
 ---
 
-## Eight issues, four root defects
+## The 8 issues grouped
 
-| # | Root defect | Your issues it explains | Fix |
+| # | Problem | Your issues it covers | Code |
 |---|---|---|---|
-| **1** | **No fault isolation** - one atomic run, not N independent items | malformed record kills the run · 429 kills the run | [`processBatch.js`](src/processBatch.js) |
-| **2** | **Silent failure** - no validation at the trust boundary | silent fallback to a stale cached copy | [`parseKnowledgeBase.js`](src/parseKnowledgeBase.js) |
-| **3** | **Lossy data contracts** - context dropped between stages, so the model guesses | vague fallbacks · *"based on your description"* over a photo | [`detectEvidence.js`](src/detectEvidence.js) |
-| **4** | **Validation at the wrong level** - one substring filter doing two unrelated jobs | keyword match wipes good drafts · debug markers leak | [`validateDraft.js`](src/validateDraft.js) |
+| 1 | No fault isolation, the whole batch runs as one unit | malformed record kills the run · 429 kills the run | [`processBatch.js`](src/processBatch.js) |
+| 2 | Fails silently, nothing validates the sheet before trusting it | silent fallback to a stale cached copy | [`parseKnowledgeBase.js`](src/parseKnowledgeBase.js) |
+| 3 | Context gets dropped between nodes so the model has to guess | vague fallbacks · *"based on your description"* over a photo | [`detectEvidence.js`](src/detectEvidence.js) |
+| 4 | One substring filter doing two different jobs badly | keyword match wipes good drafts · debug markers leak | [`validateDraft.js`](src/validateDraft.js) |
 
-Plus one that is **not a bug - it is a missing policy**: *"only processes a limited
-number of oldest items per run."* `oldest N` is correct until a backlog exists,
-then it becomes head-of-line blocking. → [`calculatePriority.js`](src/calculatePriority.js)
+The queue one I would not call a bug. Taking the oldest N is fine until you have
+a backlog, and then newer urgent stuff just sits there. It is a missing policy
+more than anything broken. → [`calculatePriority.js`](src/calculatePriority.js)
 
 ---
 
-## Per-item lifecycle - the state model missing today
+## What each email should be doing
 
-Today a failure means *the n8n execution failed*. It should mean *item 123 is
-retry-pending*. That distinction is the whole fix.
+Right now when something fails, what you get is "the n8n execution failed". What
+you want is "email 123 is waiting on a retry". Most of the fix is just having
+somewhere to put that.
 
 ```mermaid
 stateDiagram-v2
@@ -153,14 +160,15 @@ npm test
 # fail 0
 ```
 
-Zero dependencies. Every test is named after the issue from your brief it covers.
+No dependencies, it uses the test runner built into node. I named each test after
+the issue in your brief it covers so you can match them up.
 
 <details>
-<summary><strong>Three results worth expanding</strong></summary>
+<summary><strong>A few results worth looking at</strong></summary>
 
-**Your filter's false positive, fixed.** This draft contains the banned phrase
-*"based on your description"* **and** correctly references the photo. Today it is
-wiped out. Now it passes:
+The filter case you mentioned. This draft has "based on your description" in it
+but it also correctly mentions the photo, so it is a good reply. Right now it
+gets thrown away. Here it passes:
 
 ```
 legitimate_sharing_banned_words   PASS   []
@@ -168,8 +176,7 @@ debug_marker                      BLOCK  ["debug_marker"]
 unrendered_template               BLOCK  ["unrendered_template"]
 ```
 
-**Evidence referenced accurately** - phrasing chosen by code, so the model can
-never guess wrong:
+Evidence wording. The code picks this, not the model, so it cannot get it wrong:
 
 ```
 []                  -> From what you have described
@@ -177,8 +184,8 @@ never guess wrong:
 ["image","video"]   -> Thanks for sending the 2 photos and the video
 ```
 
-**Your backlog scenario.** 500 old items, one new urgent - it goes first, and the
-old items still rise by age rather than starving:
+The backlog case. 500 old ones and a new urgent one, urgent goes first. Age still
+counts for something so the old ones do not sit there forever:
 
 ```
 1  URGENT-new   65.38  urgent_language,vip_customer,age_0.3h
@@ -189,20 +196,21 @@ old items still rise by age rather than starving:
 
 ---
 
-## Before I commit to an approach
+## Things I would want to check first
 
-Four things I would confirm rather than guess:
+A few things I am not going to guess at:
 
-- **Does the LLM receive attachment *contents*, or only that an attachment exists?**
-  Different fixes - this repo solves the second.
-- **Why does the KB cache exist at all?** If it is a rate-limit workaround, the
-  real fix may be upstream of the parser.
-- **Is the classifier or the prompt causing vague fallbacks?** In n8n this is
-  usually a dropped field, not a bad prompt. I would trace the data first.
-- **Is anything idempotent today?** On a retried run, can the same email reach
-  Slack twice?
+- Does the LLM actually get the attachment contents, or just the fact that there
+  is one? Those are two different fixes. What I did here handles the second.
+- Why is there a cache on the KB in the first place? If it was put there to work
+  around rate limits then the real fix is probably further upstream.
+- The vague fallback replies, is that the classifier or the prompt? In n8n this
+  is usually a field getting dropped between nodes rather than a bad prompt, so I
+  would trace the data before touching any prompt.
+- Is anything idempotent right now? If a run gets retried can the same email end
+  up in Slack twice?
 
-To turn this into your actual fix I would want the workflow JSON, a KB sheet
-sample including a layout that has failed, and read access to recent failed
-executions. The priority weights in `calculatePriority.js` are a starting
-proposal, not a recommendation - *"urgent"* is your definition to make.
+To do this properly on your side I would need the workflow JSON, a sample of the
+KB sheet including one of the layouts that broke, and a look at some failed
+executions. Also the priority weights in `calculatePriority.js` are just a
+starting point I made up, you would need to tell me what counts as urgent.
